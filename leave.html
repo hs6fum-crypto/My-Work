@@ -43,6 +43,9 @@ select.status-select{border:0;border-radius:99px;padding:5px 8px;font-size:11px;
 .hbars{display:grid;gap:12px}.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12px}.hbar-track{height:14px;background:#eef3f6;border-radius:0 4px 4px 0;overflow:hidden}.hbar-fill{height:100%;border-radius:0 4px 4px 0}.hbar span:last-child{text-align:right;color:var(--ink);font-weight:700}
 .tooltip{position:fixed;pointer-events:none;background:#173d58;color:#fff;font-size:12px;line-height:1.6;padding:8px 11px;border-radius:9px;z-index:40;display:none;box-shadow:0 8px 24px rgba(0,0,0,.18)}.tooltip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .away-list{display:grid;gap:8px}.away{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px}.away strong{display:block;font-size:13px}.away small{color:var(--muted)}.away .when{text-align:right;color:var(--muted)}
+.sync{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;margin-left:8px;vertical-align:1px}.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.sync.online{background:#e2f6ec;color:#167147}.sync.syncing{background:#fff4d8;color:#7a5400}.sync.offline{background:#fde8e8;color:#aa3940}.sync.local{background:#eaf0f5;color:#5b7081}
+.sync-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;color:#36536a;margin-left:4px}
 .chip{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:800;background:#eaf4f7;color:#285b71}
 @media(max-width:1100px){.grid-2{grid-template-columns:1fr}}
 @media(max-width:1000px){.shell{grid-template-columns:210px 1fr}.cards{grid-template-columns:repeat(2,1fr)}.form-layout{grid-template-columns:1fr}.form-aside{position:static}.type-grid{grid-template-columns:1fr}}
@@ -62,10 +65,10 @@ select.status-select{border:0;border-radius:99px;padding:5px 8px;font-size:11px;
       <button data-view="people"><span class="ico">☷</span>สรุปรายบุคคล</button>
       <button data-view="guide"><span class="ico">ⓘ</span>วิธีใช้งาน</button>
     </nav>
-    <div class="side-note">ข้อมูลบันทึกอยู่ในเบราว์เซอร์เครื่องนี้<br>กด “สำรองทะเบียน” เป็นระยะ เพื่อเก็บไฟล์ JSON ไว้ย้ายเครื่อง/กู้คืน</div>
+    <div class="side-note">ข้อมูลเก็บที่ฐานข้อมูลกลาง (Google Sheets) ใช้ร่วมกันทุกเครื่อง และมีสำเนาในเครื่องไว้ใช้ตอนออฟไลน์<br>กด “สำรองทะเบียน” เพื่อเก็บไฟล์ JSON ไว้อีกชั้น</div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="top-title">ระบบบันทึกและพิมพ์แบบฟอร์มการลา</div><div class="profile"><div class="avatar">พ</div>โรงพยาบาลพรหมพิราม</div></header>
+    <header class="topbar"><div class="top-title">ระบบบันทึกและพิมพ์แบบฟอร์มการลา <span id="sync-badge" class="sync local">ข้อมูลในเครื่องนี้</span> <button class="sync-btn" id="sync-now" title="โหลดข้อมูลล่าสุดจากฐานข้อมูลกลาง">↻ ซิงก์</button></div><div class="profile"><div class="avatar">พ</div>โรงพยาบาลพรหมพิราม</div></header>
     <div class="content">
       <!-- ภาพรวม -->
       <section class="view active" id="view-dashboard">
@@ -137,7 +140,7 @@ select.status-select{border:0;border-radius:99px;padding:5px 8px;font-size:11px;
           <li>กด “ลบ” แล้วยืนยัน — ถ้าลบผิด กด “เลิกทำ” ที่แถบแจ้งเตือนด้านล่างภายใน 8 วินาที</li>
           <li>DOCX และ PDF จัดวางบนภาพแบบฟอร์มต้นฉบับขนาด A4 หน้าเดียว พร้อมตารางสถิติการลา (ถ้ากรอก)</li>
           <li>“สำรองทะเบียน” ดาวน์โหลด JSON · “นำเข้าทะเบียน” รวมกับข้อมูลเดิม (รายการซ้ำใช้ฉบับที่แก้ไขล่าสุด) · “ส่งออก CSV” เปิดด้วย Excel ได้</li>
-        </ol><div class="notice">ข้อมูลใช้ Local Storage ของเบราว์เซอร์ (ชื่อเก็บข้อมูลเดิม จึงเห็นข้อมูลที่เคยบันทึกไว้ถ้าเปิดจากเครื่อง/เบราว์เซอร์เดียวกัน) ไม่ซิงก์ข้ามเครื่อง หากล้างข้อมูลเว็บไซต์ รายการอาจหาย ควรสำรองทะเบียนเป็นระยะ</div></div>
+        </ol><div class="notice">ข้อมูลเก็บที่ฐานข้อมูลกลาง (Google Sheets เดียวกับ P4P) ทุกเครื่องเห็นข้อมูลชุดเดียวกัน หลายคนบันทึกพร้อมกันได้ ระบบรวมทีละรายการ · เปิดครั้งแรกในเครื่องที่เคยบันทึกไว้ ระบบจะย้ายใบลาในเครื่องขึ้นข้อมูลกลางให้อัตโนมัติ · ถ้าเน็ตหลุด ระบบบันทึกในเครื่องก่อนและส่งขึ้นข้อมูลกลางเมื่อบันทึกครั้งถัดไปหรือกด “ซิงก์”</div></div>
         <div class="panel"><h2 style="font-size:17px;margin-top:0">การนับวันทำการ</h2><p style="font-size:13px;line-height:1.8;color:var(--muted)">ระบบไม่นับวันเสาร์–อาทิตย์ และวันหยุดราชการที่ตั้งไว้ (วันหยุดวันที่คงที่ทุกปี และวันหยุดทางจันทรคติ/ชดเชยปี 2569) หากมีวันหยุดพิเศษเพิ่ม ให้แก้จำนวนวันเองในช่อง “จำนวนวันทำการ” ระบบจะไม่คำนวณทับค่าที่แก้เอง</p></div>
       </section>
     </div>
@@ -145,6 +148,81 @@ select.status-select{border:0;border-radius:99px;padding:5px 8px;font-size:11px;
 </div>
 <div class="toast" id="toast"><span id="toast-text"></span><button id="toast-action" hidden></button></div>
 <div class="tooltip" id="tooltip"></div>
+<script id="phr-cloud">
+/* ฐานข้อมูลกลาง (Google Sheets ผ่าน Apps Script) ใช้ร่วมกันทั้ง P4P · ฉ ๑๑ · การลา · ไปราชการ
+   บันทึกแบบแยกรายการ (patch ตาม id) หลายเครื่องแก้คนละรายการพร้อมกันได้ไม่ทับกัน · ?local=1 = ไม่ใช้ข้อมูลกลาง */
+(function () {
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzVdazpX8Rb3gajd7GS1DvIxKqtam2goxWaEC3V_WnNDeZosRoFsK4YVSrpCdwlZbzh/exec';
+  var KEY_STORE = 'p4p-cloud-key';
+  if (/[?&]local=1\b/.test(location.search)) return;
+  function copy(v) { return JSON.parse(JSON.stringify(v)); }
+  function getKey(ask) {
+    var k = '';
+    try { k = ask ? '' : (localStorage.getItem(KEY_STORE) || ''); } catch (e) {}
+    if (!k && ask) {
+      k = (window.prompt('กรอกรหัสเข้าใช้ระบบข้อมูลกลาง (ขอรับจากผู้ดูแลระบบ)\nกรอกครั้งเดียว เครื่องนี้จะจำไว้') || '').trim();
+      if (k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
+    }
+    return k;
+  }
+  function call(store, action, extra, retried) {
+    var body = { key: getKey(false), store: store, action: action };
+    if (extra) Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) return res;
+        if (res && res.error === 'UNAUTHORIZED') {
+          try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+          if (!retried && getKey(true)) return call(store, action, extra, true);
+          throw new Error('รหัสเข้าใช้ไม่ถูกต้อง');
+        }
+        throw new Error((res && res.error) || 'เชื่อมต่อระบบกลางไม่สำเร็จ');
+      });
+  }
+  function keyField(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    if (item.id != null && item.id !== '') return 'id';
+    if (item.date != null && item.date !== '') return 'date';
+    return null;
+  }
+  function makePatch(base, cur) {
+    var patch = { arrays: {}, values: {} }, n = 0;
+    Object.keys(cur || {}).forEach(function (k) {
+      var c = cur[k], b = base ? base[k] : undefined;
+      var f = Array.isArray(c) && c.length ? keyField(c[0]) : (Array.isArray(c) && Array.isArray(b) && b.length ? keyField(b[0]) : null);
+      var keyed = f && c.every(function (x) { return keyField(x) === f; }) &&
+        (b === undefined || (Array.isArray(b) && b.every(function (x) { return keyField(x) === f; })));
+      if (keyed) {
+        var before = {}, seen = {}, upsert = [];
+        (b || []).forEach(function (x) { before[String(x[f])] = JSON.stringify(x); });
+        c.forEach(function (x) { var id = String(x[f]); seen[id] = true; if (before[id] !== JSON.stringify(x)) upsert.push(x); });
+        var remove = Object.keys(before).filter(function (id) { return !seen[id]; });
+        if (upsert.length || remove.length || b === undefined) { patch.arrays[k] = { field: f, upsert: upsert, remove: remove }; n++; }
+      } else if (JSON.stringify(c) !== JSON.stringify(b)) { patch.values[k] = c === undefined ? null : c; n++; }
+    });
+    Object.keys(base || {}).forEach(function (k) { if (!(k in (cur || {}))) { patch.values[k] = null; n++; } });
+    return n ? patch : null;
+  }
+  function Store(name) { this.name = name; this.base = null; this.rev = 0; this.loaded = false; this.queue = Promise.resolve(); }
+  Store.prototype.load = function () {
+    var s = this;
+    return call(s.name, 'get').then(function (res) { s.base = res.state ? copy(res.state) : {}; s.rev = res.rev || 0; s.loaded = true; return res.state || null; });
+  };
+  Store.prototype.save = function (state) {
+    var s = this, snap = copy(state);
+    s.queue = s.queue.catch(function () {}).then(function () {
+      if (!s.loaded) throw new Error('ยังโหลดข้อมูลกลางไม่สำเร็จ จึงยังไม่บันทึก (กันข้อมูลทับกัน)');
+      var patch = makePatch(s.base, snap);
+      if (!patch) return s.rev;
+      return call(s.name, 'patch', { patch: patch }).then(function (res) { s.base = snap; s.rev = res.rev; return res.rev; });
+    });
+    return s.queue;
+  };
+  Store.prototype.remoteRev = function () { return call(this.name, 'rev').then(function (r) { return r.rev || 0; }); };
+  window.PHRCloud = { store: function (n) { return new Store(n); }, call: call };
+})();
+</script>
 <script>
 "use strict";
 const STORAGE_KEY="phromphiram.leave.index.v1";
@@ -250,7 +328,25 @@ function calendarDays(from,to){const a=parseIso(from),b=parseIso(to);if(!a||!b||
 
 /* ---------- ข้อมูล ---------- */
 function loadRecords(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
-function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}catch(e){showToast("เบราว์เซอร์ไม่เก็บข้อมูลถาวร กรุณาสำรองทะเบียนเป็น JSON")}renderAll()}
+function saveLocal(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}catch(e){}}
+function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}catch(e){if(!cloud)showToast("เบราว์เซอร์ไม่เก็บข้อมูลถาวร กรุณาสำรองทะเบียนเป็น JSON")}renderAll();pushCloud()}
+
+/* ---------- ฐานข้อมูลกลาง ---------- */
+const cloud=window.PHRCloud?PHRCloud.store("leave"):null;
+let cloudDirty=false;
+function setSync(text,cls){const b=document.getElementById("sync-badge");b.textContent=text;b.className="sync "+cls}
+function pushCloud(){if(!cloud)return Promise.resolve();if(!cloud.loaded){cloudDirty=true;return Promise.resolve()}cloudDirty=true;setSync("กำลังบันทึกกลาง…","syncing");return cloud.save({records}).then(()=>{cloudDirty=false;setSync("บันทึกกลางแล้ว","online")}).catch(err=>{setSync("บันทึกกลางไม่สำเร็จ","offline");showToast("บันทึกไว้ในเครื่องนี้แล้ว แต่ยังไม่ขึ้นข้อมูลกลาง: "+err.message)})}
+function mergeById(a,b){const m=new Map();[...a,...b].forEach(r=>{if(!r||!r.id)return;const o=m.get(r.id);if(!o||String(r.updatedAt||"")>String(o.updatedAt||""))m.set(r.id,r)});return[...m.values()].sort((x,y)=>String(y.updatedAt||"").localeCompare(String(x.updatedAt||"")))}
+function cloudLoad(first){if(!first&&cloud&&cloud.loaded&&cloudDirty)return pushCloud().then(()=>{if(!cloudDirty)return doCloudLoad(false)});return doCloudLoad(first)}
+function doCloudLoad(first){if(!cloud){setSync("ข้อมูลในเครื่องนี้ (โหมด local)","local");return Promise.resolve()}setSync("กำลังเชื่อมข้อมูลกลาง…","syncing");
+  return cloud.load().then(st=>{const remote=st&&Array.isArray(st.records)?st.records:[];const mergedFlag="leave-cloud-merged";let push=false;
+    if(first&&records.length&&!localStorage.getItem(mergedFlag)){const before=JSON.stringify(remote);records=mergeById(remote,records);push=JSON.stringify(records)!==before||!st;try{localStorage.setItem(mergedFlag,new Date().toISOString())}catch(e){}}
+    else if(cloudDirty){records=mergeById(remote,records);push=true}
+    else records=mergeById(remote,[]);
+    saveLocal();renderAll();setSync("ข้อมูลกลางพร้อมใช้งาน","online");if(push)return pushCloud()})
+  .catch(err=>{setSync("เชื่อมข้อมูลกลางไม่ได้ · ใช้ข้อมูลในเครื่อง","offline");if(!first)showToast("ยังเชื่อมข้อมูลกลางไม่ได้: "+err.message)})}
+function pollCloud(){if(!cloud||!cloud.loaded||document.hidden)return;cloud.remoteRev().then(rev=>{if(rev>cloud.rev)cloudLoad(false)}).catch(()=>{})}
+document.getElementById("sync-now").onclick=()=>cloudLoad(false).then(()=>showToast("โหลดข้อมูลล่าสุดแล้ว"));
 function showToast(text,action){const t=document.getElementById("toast"),b=document.getElementById("toast-action");document.getElementById("toast-text").textContent=text;if(action){b.hidden=false;b.textContent=action.label;b.onclick=()=>{t.classList.remove("show");action.fn()}}else{b.hidden=true;b.onclick=null}t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),action?8000:2600)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function makeId(){return "L"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase()}
@@ -560,6 +656,7 @@ function makeDocx(r){
 /* ---------- เริ่มต้น ---------- */
 function routeHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;if(h==="new")startNew();else if(h.startsWith("new-")&&TYPES[h.slice(4)])startNew(h.slice(4));else if(["dashboard","index","people","guide"].includes(h))showView(h);history.replaceState(null,"",location.pathname+location.search)}
 renderAll();routeHash();window.addEventListener("hashchange",routeHash);
+cloudLoad(true);setInterval(pollCloud,45000);document.addEventListener("visibilitychange",pollCloud);
 window.addEventListener("storage",e=>{if(e.key===STORAGE_KEY){records=loadRecords();renderAll()}});
 </script>
 </body>

@@ -600,7 +600,159 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
+  <script id="phr-cloud">
+/* ฐานข้อมูลกลาง (Google Sheets ผ่าน Apps Script) ใช้ร่วมกันทั้ง P4P · ฉ ๑๑ · การลา · ไปราชการ
+   บันทึกแบบแยกรายการ (patch ตาม id) หลายเครื่องแก้คนละรายการพร้อมกันได้ไม่ทับกัน · ?local=1 = ไม่ใช้ข้อมูลกลาง */
+(function () {
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzVdazpX8Rb3gajd7GS1DvIxKqtam2goxWaEC3V_WnNDeZosRoFsK4YVSrpCdwlZbzh/exec';
+  var KEY_STORE = 'p4p-cloud-key';
+  if (/[?&]local=1\b/.test(location.search)) return;
+  function copy(v) { return JSON.parse(JSON.stringify(v)); }
+  function getKey(ask) {
+    var k = '';
+    try { k = ask ? '' : (localStorage.getItem(KEY_STORE) || ''); } catch (e) {}
+    if (!k && ask) {
+      k = (window.prompt('กรอกรหัสเข้าใช้ระบบข้อมูลกลาง (ขอรับจากผู้ดูแลระบบ)\nกรอกครั้งเดียว เครื่องนี้จะจำไว้') || '').trim();
+      if (k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
+    }
+    return k;
+  }
+  function call(store, action, extra, retried) {
+    var body = { key: getKey(false), store: store, action: action };
+    if (extra) Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) return res;
+        if (res && res.error === 'UNAUTHORIZED') {
+          try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+          if (!retried && getKey(true)) return call(store, action, extra, true);
+          throw new Error('รหัสเข้าใช้ไม่ถูกต้อง');
+        }
+        throw new Error((res && res.error) || 'เชื่อมต่อระบบกลางไม่สำเร็จ');
+      });
+  }
+  function keyField(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    if (item.id != null && item.id !== '') return 'id';
+    if (item.date != null && item.date !== '') return 'date';
+    return null;
+  }
+  function makePatch(base, cur) {
+    var patch = { arrays: {}, values: {} }, n = 0;
+    Object.keys(cur || {}).forEach(function (k) {
+      var c = cur[k], b = base ? base[k] : undefined;
+      var f = Array.isArray(c) && c.length ? keyField(c[0]) : (Array.isArray(c) && Array.isArray(b) && b.length ? keyField(b[0]) : null);
+      var keyed = f && c.every(function (x) { return keyField(x) === f; }) &&
+        (b === undefined || (Array.isArray(b) && b.every(function (x) { return keyField(x) === f; })));
+      if (keyed) {
+        var before = {}, seen = {}, upsert = [];
+        (b || []).forEach(function (x) { before[String(x[f])] = JSON.stringify(x); });
+        c.forEach(function (x) { var id = String(x[f]); seen[id] = true; if (before[id] !== JSON.stringify(x)) upsert.push(x); });
+        var remove = Object.keys(before).filter(function (id) { return !seen[id]; });
+        if (upsert.length || remove.length || b === undefined) { patch.arrays[k] = { field: f, upsert: upsert, remove: remove }; n++; }
+      } else if (JSON.stringify(c) !== JSON.stringify(b)) { patch.values[k] = c === undefined ? null : c; n++; }
+    });
+    Object.keys(base || {}).forEach(function (k) { if (!(k in (cur || {}))) { patch.values[k] = null; n++; } });
+    return n ? patch : null;
+  }
+  function Store(name) { this.name = name; this.base = null; this.rev = 0; this.loaded = false; this.queue = Promise.resolve(); }
+  Store.prototype.load = function () {
+    var s = this;
+    return call(s.name, 'get').then(function (res) { s.base = res.state ? copy(res.state) : {}; s.rev = res.rev || 0; s.loaded = true; return res.state || null; });
+  };
+  Store.prototype.save = function (state) {
+    var s = this, snap = copy(state);
+    s.queue = s.queue.catch(function () {}).then(function () {
+      if (!s.loaded) throw new Error('ยังโหลดข้อมูลกลางไม่สำเร็จ จึงยังไม่บันทึก (กันข้อมูลทับกัน)');
+      var patch = makePatch(s.base, snap);
+      if (!patch) return s.rev;
+      return call(s.name, 'patch', { patch: patch }).then(function (res) { s.base = snap; s.rev = res.rev; return res.rev; });
+    });
+    return s.queue;
+  };
+  Store.prototype.remoteRev = function () { return call(this.name, 'rev').then(function (r) { return r.rev || 0; }); };
+  window.PHRCloud = { store: function (n) { return new Store(n); }, call: call };
+})();
+</script>
+<script id="travel-cloud-shim">
+/* ระบบไปราชการ: ใช้ฐานข้อมูลกลางเดียวกับ P4P (store "travel") แทน KV เดิม
+   ครั้งแรกที่ข้อมูลกลางยังว่าง จะย้ายข้อมูลจาก KV เดิมเข้ามาให้อัตโนมัติ */
+(function () {
+  if (!window.PHRCloud) return;
+  var store = PHRCloud.store('travel');
+  var OLD_API = 'https://script.google.com/macros/s/AKfycbzn0CUdWUizyvuKhlLrow_rXJdZsLizcx3nxa7nvBp3f4hGPDZAa9MBCROyTzA6NIwrJg/exec';
+  var OLD_KEY = 'travel_permission_requests_v3_records';
+  var current = null;
+  function norm(st) {
+    if (typeof st === 'string') { try { st = JSON.parse(st); } catch (e) { st = null; } }
+    if (st && Object.prototype.hasOwnProperty.call(st, 'value')) return norm(st.value);
+    st = st || {};
+    var deleted = st.deleted && typeof st.deleted === 'object' ? st.deleted : {};
+    if (Array.isArray(deleted)) deleted = deleted.reduce(function (m, id) { m[String(id)] = new Date().toISOString(); return m; }, {});
+    return { records: Array.isArray(st.records) ? st.records.filter(function (r) { return r && r.id; }) : [], deleted: deleted };
+  }
+  function oldState() {
+    return new Promise(function (resolve, reject) {
+      var cb = '__travelOld' + Date.now(), s = document.createElement('script'), u = new URL(OLD_API);
+      u.searchParams.set('action', 'get'); u.searchParams.set('key', OLD_KEY); u.searchParams.set('callback', cb); u.searchParams.set('_ts', Date.now());
+      var timer = setTimeout(function () { done(); reject(new Error('timeout')); }, 15000);
+      function done() { clearTimeout(timer); try { delete window[cb]; } catch (e) {} s.remove(); }
+      window[cb] = function (p) { done(); resolve(norm(p)); };
+      s.onerror = function () { done(); reject(new Error('load')); };
+      s.src = u.toString(); document.head.appendChild(s);
+    });
+  }
+  function list() {
+    return store.load().then(function (st) {
+      if (st && Array.isArray(st.records)) { current = norm(st); return current; }
+      return oldState().catch(function () { return norm(null); }).then(function (o) {
+        current = o; return store.save(current).then(function () { return current; });
+      });
+    });
+  }
+  function saveAll(payloadJson, deletedJson) {
+    var p = JSON.parse(payloadJson || '{}'), ids = JSON.parse(deletedJson || '[]');
+    var ready = store.loaded ? Promise.resolve() : list();
+    return ready.then(function () {
+      var dmap = Object.assign({}, (current && current.deleted) || {}, norm({ deleted: p.deleted }).deleted);
+      (ids || []).forEach(function (id) { dmap[String(id)] = new Date().toISOString(); });
+      var recs = (p.records || []).filter(function (r) { return r && r.id && !dmap[String(r.id)]; });
+      return store.save({ records: recs, deleted: dmap });
+    }).then(list);
+  }
+  function saveOne(json) {
+    var rec = JSON.parse(json || '{}');
+    return (store.loaded ? Promise.resolve() : list()).then(function () {
+      var recs = (current.records || []).filter(function (r) { return r.id !== rec.id; }).concat([rec]);
+      return store.save({ records: recs, deleted: current.deleted });
+    }).then(list);
+  }
+  function deleteOne(id) {
+    return (store.loaded ? Promise.resolve() : list()).then(function () {
+      var d = Object.assign({}, current.deleted); d[String(id)] = new Date().toISOString();
+      return store.save({ records: current.records.filter(function (r) { return String(r.id) !== String(id); }), deleted: d });
+    }).then(list);
+  }
+  function runner() {
+    var ok = function () {}, fail = function (e) { console.error(e); };
+    var r = {
+      withSuccessHandler: function (f) { ok = f; return r; },
+      withFailureHandler: function (f) { fail = f; return r; },
+      withUserObject: function () { return r; },
+      listRequests: function () { list().then(ok, fail); },
+      saveRequests: function (a, b) { saveAll(a, b).then(ok, fail); },
+      saveRequest: function (a) { saveOne(a).then(ok, fail); },
+      deleteRequest: function (id) { deleteOne(id).then(ok, fail); }
+    };
+    return r;
+  }
+  window.google = window.google || {};
+  window.google.script = {};
+  Object.defineProperty(window.google.script, 'run', { get: runner });
+})();
+</script>
+<script>
     const STORAGE_KEY = "travel_permission_requests_v3";
     const SYNC_API_STORAGE_KEY = "travel_permission_shared_api_url";
     const DEFAULT_SHARED_API_URL = "https://script.google.com/macros/s/AKfycbzn0CUdWUizyvuKhlLrow_rXJdZsLizcx3nxa7nvBp3f4hGPDZAa9MBCROyTzA6NIwrJg/exec";

@@ -131,6 +131,81 @@ a{color:inherit}button{font:inherit;cursor:pointer}
   </section>
   <p class="status" id="status"></p>
 </main>
+<script id="phr-cloud">
+/* ฐานข้อมูลกลาง (Google Sheets ผ่าน Apps Script) ใช้ร่วมกันทั้ง P4P · ฉ ๑๑ · การลา · ไปราชการ
+   บันทึกแบบแยกรายการ (patch ตาม id) หลายเครื่องแก้คนละรายการพร้อมกันได้ไม่ทับกัน · ?local=1 = ไม่ใช้ข้อมูลกลาง */
+(function () {
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzVdazpX8Rb3gajd7GS1DvIxKqtam2goxWaEC3V_WnNDeZosRoFsK4YVSrpCdwlZbzh/exec';
+  var KEY_STORE = 'p4p-cloud-key';
+  if (/[?&]local=1\b/.test(location.search)) return;
+  function copy(v) { return JSON.parse(JSON.stringify(v)); }
+  function getKey(ask) {
+    var k = '';
+    try { k = ask ? '' : (localStorage.getItem(KEY_STORE) || ''); } catch (e) {}
+    if (!k && ask) {
+      k = (window.prompt('กรอกรหัสเข้าใช้ระบบข้อมูลกลาง (ขอรับจากผู้ดูแลระบบ)\nกรอกครั้งเดียว เครื่องนี้จะจำไว้') || '').trim();
+      if (k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
+    }
+    return k;
+  }
+  function call(store, action, extra, retried) {
+    var body = { key: getKey(false), store: store, action: action };
+    if (extra) Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) return res;
+        if (res && res.error === 'UNAUTHORIZED') {
+          try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+          if (!retried && getKey(true)) return call(store, action, extra, true);
+          throw new Error('รหัสเข้าใช้ไม่ถูกต้อง');
+        }
+        throw new Error((res && res.error) || 'เชื่อมต่อระบบกลางไม่สำเร็จ');
+      });
+  }
+  function keyField(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    if (item.id != null && item.id !== '') return 'id';
+    if (item.date != null && item.date !== '') return 'date';
+    return null;
+  }
+  function makePatch(base, cur) {
+    var patch = { arrays: {}, values: {} }, n = 0;
+    Object.keys(cur || {}).forEach(function (k) {
+      var c = cur[k], b = base ? base[k] : undefined;
+      var f = Array.isArray(c) && c.length ? keyField(c[0]) : (Array.isArray(c) && Array.isArray(b) && b.length ? keyField(b[0]) : null);
+      var keyed = f && c.every(function (x) { return keyField(x) === f; }) &&
+        (b === undefined || (Array.isArray(b) && b.every(function (x) { return keyField(x) === f; })));
+      if (keyed) {
+        var before = {}, seen = {}, upsert = [];
+        (b || []).forEach(function (x) { before[String(x[f])] = JSON.stringify(x); });
+        c.forEach(function (x) { var id = String(x[f]); seen[id] = true; if (before[id] !== JSON.stringify(x)) upsert.push(x); });
+        var remove = Object.keys(before).filter(function (id) { return !seen[id]; });
+        if (upsert.length || remove.length || b === undefined) { patch.arrays[k] = { field: f, upsert: upsert, remove: remove }; n++; }
+      } else if (JSON.stringify(c) !== JSON.stringify(b)) { patch.values[k] = c === undefined ? null : c; n++; }
+    });
+    Object.keys(base || {}).forEach(function (k) { if (!(k in (cur || {}))) { patch.values[k] = null; n++; } });
+    return n ? patch : null;
+  }
+  function Store(name) { this.name = name; this.base = null; this.rev = 0; this.loaded = false; this.queue = Promise.resolve(); }
+  Store.prototype.load = function () {
+    var s = this;
+    return call(s.name, 'get').then(function (res) { s.base = res.state ? copy(res.state) : {}; s.rev = res.rev || 0; s.loaded = true; return res.state || null; });
+  };
+  Store.prototype.save = function (state) {
+    var s = this, snap = copy(state);
+    s.queue = s.queue.catch(function () {}).then(function () {
+      if (!s.loaded) throw new Error('ยังโหลดข้อมูลกลางไม่สำเร็จ จึงยังไม่บันทึก (กันข้อมูลทับกัน)');
+      var patch = makePatch(s.base, snap);
+      if (!patch) return s.rev;
+      return call(s.name, 'patch', { patch: patch }).then(function (res) { s.base = snap; s.rev = res.rev; return res.rev; });
+    });
+    return s.queue;
+  };
+  Store.prototype.remoteRev = function () { return call(this.name, 'rev').then(function (r) { return r.rev || 0; }); };
+  window.PHRCloud = { store: function (n) { return new Store(n); }, call: call };
+})();
+</script>
 <script>
 "use strict";
 const KEYS={leave:"phromphiram.leave.index.v1",travel:"travel_permission_requests_v3",travelDeleted:"travel_permission_requests_v3_deleted_v1",p4p:"phr-p4p-dashboard-v1",sh11:"phr-sh11-dashboard-v1",p4pKey:"p4p-cloud-key"};
@@ -154,12 +229,15 @@ function range(a,b){return short(a)+(b&&b!==a?" – "+short(b):"")}
 const status=[];
 
 /* ---------- loaders ---------- */
-function loadLeave(){const v=readLocal(KEYS.leave,[]);return Array.isArray(v)?v:[]}
+async function cloudGet(store){if(!window.PHRCloud)throw Error("local");return(await PHRCloud.call(store,"get")).state}
+async function loadLeave(){let local=readLocal(KEYS.leave,[]);if(!Array.isArray(local))local=[];try{const st=await cloudGet("leave");return{records:st&&Array.isArray(st.records)?st.records:local,src:st?"ข้อมูลกลาง":"เครื่องนี้"}}catch(e){status.push("การลา: เชื่อมข้อมูลกลางไม่ได้ ใช้ข้อมูลในเครื่อง");return{records:local,src:"เครื่องนี้"}}}
 function jsonp(url,params){return new Promise((res,rej)=>{const cb="__hubJsonp"+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement("script"),u=new URL(url);Object.entries({...params,callback:cb,_ts:Date.now()}).forEach(([k,v])=>u.searchParams.set(k,v));const timer=setTimeout(()=>{done();rej(Error("timeout"))},15000);function done(){clearTimeout(timer);delete window[cb];s.remove()}window[cb]=p=>{done();res(p)};s.onerror=()=>{done();rej(Error("load"))};s.src=u.toString();document.head.appendChild(s)})}
 function travelState(payload){if(typeof payload==="string"){try{payload=JSON.parse(payload)}catch(e){return null}}if(!payload)return null;if(Array.isArray(payload))return{records:payload,deleted:{}};if(Object.prototype.hasOwnProperty.call(payload,"value"))return travelState(payload.value);if(payload.found===false)return{records:[],deleted:{}};return{records:Array.isArray(payload.records)?payload.records:[],deleted:payload.deleted||{}}}
-async function loadTravel(){let recs=readLocal(KEYS.travel,[]),del=readLocal(KEYS.travelDeleted,{});if(!Array.isArray(recs))recs=[];let src="เครื่องนี้";try{const st=travelState(await jsonp(TRAVEL_API,{action:"get",key:TRAVEL_KV}));if(st){const map=new Map(recs.map(r=>[r.id,r]));st.records.forEach(r=>{const o=map.get(r.id);if(!o||String(r.updatedAt||"")>=String(o.updatedAt||""))map.set(r.id,r)});recs=[...map.values()];del={...del,...(Array.isArray(st.deleted)?Object.fromEntries(st.deleted.map(i=>[i,1])):st.deleted)};src="ข้อมูลกลาง"}}catch(e){status.push("ไปราชการ: เชื่อมข้อมูลกลางไม่ได้ ใช้ข้อมูลในเครื่อง")}return{records:recs.filter(r=>r&&r.id&&!del[String(r.id)]),src}}
-async function p4pCall(store){const key=localStorage.getItem(KEYS.p4pKey)||"";if(!key)throw Error("nokey");const r=await fetch(P4P_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key,store,action:"get"}),redirect:"follow"});const j=await r.json();if(!j||!j.ok)throw Error((j&&j.error)||"fail");return j.state}
-async function loadP4P(){let p4p=null,sh11=null,src="เครื่องนี้";try{p4p=await p4pCall("p4p");sh11=await p4pCall("sh11").catch(()=>null);src="Google Sheets"}catch(e){p4p=readLocal(KEYS.p4p,null);sh11=readLocal(KEYS.sh11,null);if(e.message==="nokey")status.push("P4P: ยังไม่ได้กรอกรหัสเข้าใช้ในเบราว์เซอร์นี้ — เปิดระบบ P4P หนึ่งครั้งเพื่อเชื่อมข้อมูลกลาง");else status.push("P4P: เชื่อมข้อมูลกลางไม่ได้ ("+e.message+")")}return{p4p,sh11,src}}
+async function loadTravel(){let recs=readLocal(KEYS.travel,[]),del=readLocal(KEYS.travelDeleted,{});if(!Array.isArray(recs))recs=[];let src="เครื่องนี้";
+  try{const st=await cloudGet("travel");if(st&&Array.isArray(st.records)){const d=st.deleted||{};return{records:st.records.filter(r=>r&&r.id&&!d[String(r.id)]),src:"ข้อมูลกลาง"}}}catch(e){}
+  try{const st=travelState(await jsonp(TRAVEL_API,{action:"get",key:TRAVEL_KV}));if(st){const map=new Map(recs.map(r=>[r.id,r]));st.records.forEach(r=>{const o=map.get(r.id);if(!o||String(r.updatedAt||"")>=String(o.updatedAt||""))map.set(r.id,r)});recs=[...map.values()];del={...del,...(Array.isArray(st.deleted)?Object.fromEntries(st.deleted.map(i=>[i,1])):st.deleted)};src="ข้อมูลกลาง"}}catch(e){status.push("ไปราชการ: เชื่อมข้อมูลกลางไม่ได้ ใช้ข้อมูลในเครื่อง")}return{records:recs.filter(r=>r&&r.id&&!del[String(r.id)]),src}}
+async function p4pCall(store){return cloudGet(store)}
+async function loadP4P(){let p4p=null,sh11=null,src="เครื่องนี้";try{p4p=await p4pCall("p4p");sh11=await p4pCall("sh11").catch(()=>null);src="Google Sheets"}catch(e){p4p=readLocal(KEYS.p4p,null);sh11=readLocal(KEYS.sh11,null);if(e.message!=="local")status.push("P4P: เชื่อมข้อมูลกลางไม่ได้ ("+e.message+")")}return{p4p,sh11,src}}
 
 /* ---------- P4P calc (สูตรเดียวกับระบบ P4P) ---------- */
 function taskCount(rec,t){const d=(rec&&rec.daily&&rec.daily[t.id])||{};return Object.values(d).reduce((n,v)=>n+num(v),0)}
@@ -177,12 +255,12 @@ const travelStatus=r=>r.decision==="approved"?"approved":r.decision==="rejected"
 
 async function render(){
   status.length=0;$("today").textContent="วันนี้ "+now.getDate()+" "+TH_MF[now.getMonth()]+" "+(now.getFullYear()+543)+" · ปีงบประมาณ "+FY;
-  const leave=loadLeave();
-  const [travel,p4p]=await Promise.all([loadTravel(),loadP4P()]);
+  const [leaveData,travel,p4p]=await Promise.all([loadLeave(),loadTravel(),loadP4P()]);
+  const leave=leaveData.records;
   // การลา
   const lFy=leave.filter(r=>fyOf(r.from_date||r.apply_date)===FY),lCounted=lFy.filter(r=>r.status==="approved"||r.status==="pending");
   kpis("leaveKpis",[["ใบลาปีงบนี้",fmt(lFy.length),"รายการ"],["รอดำเนินการ",fmt(leave.filter(r=>r.status==="pending").length),"ทุกปี"],["วันลารวม",fmt(lCounted.reduce((n,r)=>n+num(r.days),0),1),"วันทำการ"]]);
-  $("leaveNote").textContent=leave.length?"ทั้งหมด "+leave.length+" รายการ · ข้อมูลจากเบราว์เซอร์เครื่องนี้":"ยังไม่มีใบลาในเบราว์เซอร์นี้ — เริ่มบันทึกได้จากปุ่มด้านล่าง";
+  $("leaveNote").innerHTML=(leave.length?"ทั้งหมด "+leave.length+" รายการ":"ยังไม่มีใบลา — เริ่มบันทึกได้จากปุ่มด้านล่าง")+" <span class='source'>"+leaveData.src+"</span>";
   // ไปราชการ
   const tr=travel.records,tFy=tr.filter(r=>fyOf(r.dateFrom||r.docDate)===FY),cost=r=>{const s=(...a)=>a.reduce((n,v)=>n+num(v),0);return(r.useHosp?s(r.feeReg,r.feeStay,r.feeAllow):0)+(r.useFare?s(r.fareBus,r.fareTrain,r.fareAir,r.fareTaxi):0)+(r.useGovCar?s(r.govFuel,r.govToll):0)+(r.useOwnCar?num(r.ownKm)*num(r.ownRate):0)};
   kpis("travelKpis",[["คำขอปีงบนี้",fmt(tFy.length),"รายการ"],["รอพิจารณา",fmt(tr.filter(r=>travelStatus(r)==="pending").length),"ทุกปี"],["ยอดขอเบิก",fmt(tFy.filter(r=>travelStatus(r)!=="rejected").reduce((n,r)=>n+cost(r),0)),"บาท (ปีงบนี้)"]]);
