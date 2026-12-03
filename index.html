@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard 3 งาน | โรงพยาบาลพรหมพิราม</title>
+<style>
+:root{
+  --ink:#1f2f3a;--muted:#62737f;--line:#e4eaee;--bg:#f4f6f5;--paper:#fff;
+  --shadow:0 1px 2px rgba(30,50,60,.04),0 10px 28px rgba(30,50,60,.06);
+  /* สีประจำงาน: P4P = เขียว · การลา = ฟ้า · ไปราชการ = ม่วง */
+  --p4p:#2f7d5b;--p4p-deep:#1f5c42;--p4p-soft:#e6f3ec;--p4p-tint:#f5faf7;--p4p-hi:#5aa883;
+  --leave:#2f6fa8;--leave-deep:#1e4f7d;--leave-soft:#e5f0fa;--leave-tint:#f4f8fd;--leave-hi:#5d97cc;
+  --travel:#6d55c7;--travel-deep:#4c3a96;--travel-soft:#eeeafb;--travel-tint:#f8f6fe;--travel-hi:#957fe0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:"Leelawadee UI",Tahoma,sans-serif;line-height:1.5;
+  background:radial-gradient(900px 420px at 8% -10%,#e3f1e9 0%,transparent 60%),radial-gradient(900px 420px at 50% -15%,#e3eef9 0%,transparent 60%),radial-gradient(900px 420px at 95% -10%,#ece8fa 0%,transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+a{color:inherit}button{font:inherit;cursor:pointer}
+.p4p{--c:var(--p4p);--cd:var(--p4p-deep);--cs:var(--p4p-soft);--ct:var(--p4p-tint);--ch:var(--p4p-hi)}
+.leave{--c:var(--leave);--cd:var(--leave-deep);--cs:var(--leave-soft);--ct:var(--leave-tint);--ch:var(--leave-hi)}
+.travel{--c:var(--travel);--cd:var(--travel-deep);--cs:var(--travel-soft);--ct:var(--travel-tint);--ch:var(--travel-hi)}
+
+/* ส่วนหัว */
+.top{padding:30px clamp(16px,4vw,48px) 8px}
+.top-inner{max-width:1400px;margin:auto;display:flex;justify-content:space-between;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center}
+.brand-mark{width:54px;height:54px;border-radius:16px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;box-shadow:var(--shadow)}
+.brand-mark i{display:block}.brand-mark i:nth-child(1){background:var(--p4p)}.brand-mark i:nth-child(2){background:var(--leave)}.brand-mark i:nth-child(3){background:var(--travel)}
+.top small{color:var(--muted);font-weight:700;letter-spacing:.06em;font-size:12px}
+.top h1{margin:2px 0 2px;font-size:clamp(24px,3vw,30px);color:#18303d}
+.top p{margin:0;color:var(--muted);font-size:14px}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.legend a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:99px;background:var(--paper);border:1px solid var(--line);text-decoration:none;font-size:13px;font-weight:700;color:var(--cd);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.legend a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.legend a:hover{background:var(--ct);border-color:var(--cs)}
+.btn{border:0;border-radius:11px;padding:10px 15px;font-weight:700;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,box-shadow .12s,background .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn-ghost{background:var(--paper);color:#334b59;border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}.btn-ghost:hover{background:#f8fafb}
+.btn-ghost:disabled{opacity:.6;cursor:wait;transform:none}
+.wrap{max-width:1400px;margin:18px auto 40px;padding:0 clamp(16px,4vw,48px)}
+
+/* การ์ด 3 งาน */
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.app{background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:16px}
+.app-head{display:flex;gap:14px;align-items:center;padding:18px 20px;color:#fff;background:linear-gradient(135deg,var(--cd) 0%,var(--c) 55%,var(--ch) 100%);position:relative}
+.app-head::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08)}
+.app-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:20px;font-weight:800;background:rgba(255,255,255,.95);color:var(--cd);flex:none;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.app-head h2{margin:0;font-size:19px}.app-head p{margin:2px 0 0;color:rgba(255,255,255,.86);font-size:12px}
+.app-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;flex:1;background:linear-gradient(180deg,var(--ct),#fff 60%)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--cs);border-radius:14px;padding:11px 12px}
+.kpi span{display:block;color:var(--muted);font-size:11.5px}
+.kpi strong{display:block;font-size:24px;margin-top:2px;color:var(--cd);font-variant-numeric:tabular-nums}
+.kpi small{color:var(--muted);font-size:11px}
+.app-note{font-size:12px;color:var(--muted);line-height:1.6;min-height:38px}
+.app-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.btn-main{background:var(--c);color:#fff;box-shadow:0 6px 14px -6px var(--c)}.btn-main:hover{background:var(--cd)}
+.btn-soft{background:var(--cs);color:var(--cd)}.btn-soft:hover{background:#fff;box-shadow:inset 0 0 0 1px var(--cs)}
+
+/* แผงข้อมูลรวม */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px 22px}
+.panel-title{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.panel-title .pi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#eef3f5;color:#3c5563;font-size:16px;flex:none}
+.panel.p4p .pi{background:var(--cs);color:var(--cd)}
+.panel h3{margin:0;font-size:16px}
+.panel .sub{margin:4px 0 14px 42px;color:var(--muted);font-size:12px}
+.list{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;font-size:13px;text-decoration:none;background:linear-gradient(90deg,var(--ct),#fff 45%);transition:background .12s,border-color .12s}
+.item:hover{background:var(--ct);border-color:var(--cs);border-left-color:var(--c)}
+.item .dot{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--cs);color:var(--cd);font-weight:800;font-size:13px}
+.item strong{display:block}.item small{color:var(--muted);font-size:12px}
+.item .tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;background:var(--cs);color:var(--cd);margin-right:6px;vertical-align:1px}
+.item .when{text-align:right;color:#4a5d69;font-size:12px;white-space:nowrap}
+.empty{color:var(--muted);font-size:13px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center;background:#fbfcfc}
+.team{display:grid;gap:12px}
+.team-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 130px;gap:12px;align-items:center;font-size:13px}
+.track{height:12px;background:var(--p4p-soft);border-radius:0 4px 4px 0}
+.fill{height:100%;background:linear-gradient(90deg,var(--p4p-hi),var(--p4p));border-radius:0 4px 4px 0}
+.team-row .v{text-align:right;font-weight:700;color:var(--p4p-deep);font-variant-numeric:tabular-nums}
+.team-row small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.status{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7}
+.source{display:inline-block;border-radius:99px;padding:1px 8px;background:var(--cs);color:var(--cd);font-size:11px;font-weight:700;margin-left:4px}
+@media(max-width:1100px){.apps{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.kpi strong{font-size:19px}.team-row{grid-template-columns:1fr;gap:3px}.team-row .v{text-align:left}.panel .sub{margin-left:0}.item{grid-template-columns:auto minmax(0,1fr)}.item .when{grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><small>โรงพยาบาลพรหมพิราม · DASHBOARD 3 งาน</small><h1>ระบบงานบุคลากร</h1><p id="today"></p></div></div>
+  <div class="top-actions">
+    <nav class="legend" aria-label="ไปยังงาน"><a class="p4p" href="#card-p4p">P4P ภาระงาน</a><a class="leave" href="#card-leave">การลา</a><a class="travel" href="#card-travel">ไปราชการ</a></nav>
+    <button class="btn btn-ghost" id="refreshBtn">↻ โหลดข้อมูลล่าสุด</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <section class="apps">
+    <article class="app p4p" id="card-p4p">
+      <div class="app-head"><div class="app-icon">P4P</div><div><h2>P4P ภาระงาน</h2><p>บันทึกผลงานรายวัน · สรุปคะแนน · ฉ ๑๑</p></div></div>
+      <div class="app-body">
+        <div class="kpis" id="p4pKpis"></div>
+        <div class="app-note" id="p4pNote">กำลังโหลด…</div>
+        <div class="app-actions"><a class="btn btn-main" href="p4p/index.html">เปิดระบบ P4P</a><a class="btn btn-soft" href="p4p/index.html#sh11">แบบฟอร์ม ฉ ๑๑</a></div>
+      </div>
+    </article>
+    <article class="app leave" id="card-leave">
+      <div class="app-head"><div class="app-icon">ล</div><div><h2>การลา</h2><p>ลาป่วย/กิจ/คลอด · พักผ่อน · ไปต่างประเทศ</p></div></div>
+      <div class="app-body">
+        <div class="kpis" id="leaveKpis"></div>
+        <div class="app-note" id="leaveNote">กำลังโหลด…</div>
+        <div class="app-actions"><a class="btn btn-main" href="leave/index.html">เปิดระบบการลา</a><a class="btn btn-soft" href="leave/index.html#new">＋ บันทึกใบลา</a><a class="btn btn-soft" href="leave/index.html#index">ทะเบียน</a></div>
+      </div>
+    </article>
+    <article class="app travel" id="card-travel">
+      <div class="app-head"><div class="app-icon">✈</div><div><h2>ขออนุญาตไปราชการ</h2><p>บันทึกข้อความ · ค่าใช้จ่าย · ผู้ร่วมเดินทาง</p></div></div>
+      <div class="app-body">
+        <div class="kpis" id="travelKpis"></div>
+        <div class="app-note" id="travelNote">กำลังโหลด…</div>
+        <div class="app-actions"><a class="btn btn-main" href="travel/index.html">เปิดระบบไปราชการ</a><a class="btn btn-soft" href="travel/index.html#new">＋ คำขอใหม่</a><a class="btn btn-soft" href="travel/index.html#records">รายการ</a></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid">
+    <div class="panel"><div class="panel-title"><span class="pi">☀</span><h3>ไม่อยู่ปฏิบัติงานวันนี้</h3></div><p class="sub">ลา (อนุมัติ/รอดำเนินการ) และไปราชการ (ไม่นับที่ไม่อนุมัติ) ที่ครอบคลุมวันนี้</p><div class="list" id="awayList"></div></div>
+    <div class="panel"><div class="panel-title"><span class="pi">▦</span><h3>กำหนดการ 14 วันข้างหน้า</h3></div><p class="sub">วันลาและการไปราชการที่จะเริ่มในอีก 14 วัน</p><div class="list" id="upcomingList"></div></div>
+    <div class="panel p4p"><div class="panel-title"><span class="pi">★</span><h3>P4P: คะแนนเทียบแต้มประกัน</h3></div><p class="sub" id="teamSub">เดือนล่าสุดที่มีข้อมูลของแต่ละคน</p><div class="team" id="teamList"></div></div>
+    <div class="panel"><div class="panel-title"><span class="pi">✎</span><h3>แก้ไขล่าสุด</h3></div><p class="sub">รายการที่บันทึก/แก้ไขล่าสุดจากทุกงาน · กดเพื่อเปิดงานนั้น</p><div class="list" id="recentList"></div></div>
+  </section>
+  <p class="status" id="status"></p>
+</main>
+<script>
+"use strict";
+const KEYS={leave:"phromphiram.leave.index.v1",travel:"travel_permission_requests_v3",travelDeleted:"travel_permission_requests_v3_deleted_v1",p4p:"phr-p4p-dashboard-v1",sh11:"phr-sh11-dashboard-v1",p4pKey:"p4p-cloud-key"};
+const P4P_API="https://script.google.com/macros/s/AKfycbzVdazpX8Rb3gajd7GS1DvIxKqtam2goxWaEC3V_WnNDeZosRoFsK4YVSrpCdwlZbzh/exec";
+const TRAVEL_API="https://script.google.com/macros/s/AKfycbzn0CUdWUizyvuKhlLrow_rXJdZsLizcx3nxa7nvBp3f4hGPDZAa9MBCROyTzA6NIwrJg/exec";
+const TRAVEL_KV="travel_permission_requests_v3_records";
+const TH_M=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const TH_MF=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=Number(v);return isFinite(n)?n:0};
+const fmt=(n,d=0)=>num(n).toLocaleString("th-TH",{maximumFractionDigits:d});
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=v=>{if(!v)return null;const p=String(v).slice(0,10).split("-");if(p.length!==3)return null;const d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d)?null:d};
+const short=v=>{const d=parse(v);return d?d.getDate()+" "+TH_M[d.getMonth()]+" "+String(d.getFullYear()+543).slice(2):"—"};
+const fyOf=v=>{const d=parse(v);return d?d.getFullYear()+543+(d.getMonth()>=9?1:0):null};
+const now=new Date(),TODAY=iso(now),FY=now.getFullYear()+543+(now.getMonth()>=9?1:0);
+const lim=new Date();lim.setDate(lim.getDate()+14);const LIM=iso(lim);
+function readLocal(k,fb){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?fb:v}catch(e){return fb}}
+function range(a,b){return short(a)+(b&&b!==a?" – "+short(b):"")}
+const status=[];
+
+/* ---------- loaders ---------- */
+function loadLeave(){const v=readLocal(KEYS.leave,[]);return Array.isArray(v)?v:[]}
+function jsonp(url,params){return new Promise((res,rej)=>{const cb="__hubJsonp"+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement("script"),u=new URL(url);Object.entries({...params,callback:cb,_ts:Date.now()}).forEach(([k,v])=>u.searchParams.set(k,v));const timer=setTimeout(()=>{done();rej(Error("timeout"))},15000);function done(){clearTimeout(timer);delete window[cb];s.remove()}window[cb]=p=>{done();res(p)};s.onerror=()=>{done();rej(Error("load"))};s.src=u.toString();document.head.appendChild(s)})}
+function travelState(payload){if(typeof payload==="string"){try{payload=JSON.parse(payload)}catch(e){return null}}if(!payload)return null;if(Array.isArray(payload))return{records:payload,deleted:{}};if(Object.prototype.hasOwnProperty.call(payload,"value"))return travelState(payload.value);if(payload.found===false)return{records:[],deleted:{}};return{records:Array.isArray(payload.records)?payload.records:[],deleted:payload.deleted||{}}}
+async function loadTravel(){let recs=readLocal(KEYS.travel,[]),del=readLocal(KEYS.travelDeleted,{});if(!Array.isArray(recs))recs=[];let src="เครื่องนี้";try{const st=travelState(await jsonp(TRAVEL_API,{action:"get",key:TRAVEL_KV}));if(st){const map=new Map(recs.map(r=>[r.id,r]));st.records.forEach(r=>{const o=map.get(r.id);if(!o||String(r.updatedAt||"")>=String(o.updatedAt||""))map.set(r.id,r)});recs=[...map.values()];del={...del,...(Array.isArray(st.deleted)?Object.fromEntries(st.deleted.map(i=>[i,1])):st.deleted)};src="ข้อมูลกลาง"}}catch(e){status.push("ไปราชการ: เชื่อมข้อมูลกลางไม่ได้ ใช้ข้อมูลในเครื่อง")}return{records:recs.filter(r=>r&&r.id&&!del[String(r.id)]),src}}
+async function p4pCall(store){const key=localStorage.getItem(KEYS.p4pKey)||"";if(!key)throw Error("nokey");const r=await fetch(P4P_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key,store,action:"get"}),redirect:"follow"});const j=await r.json();if(!j||!j.ok)throw Error((j&&j.error)||"fail");return j.state}
+async function loadP4P(){let p4p=null,sh11=null,src="เครื่องนี้";try{p4p=await p4pCall("p4p");sh11=await p4pCall("sh11").catch(()=>null);src="Google Sheets"}catch(e){p4p=readLocal(KEYS.p4p,null);sh11=readLocal(KEYS.sh11,null);if(e.message==="nokey")status.push("P4P: ยังไม่ได้กรอกรหัสเข้าใช้ในเบราว์เซอร์นี้ — เปิดระบบ P4P หนึ่งครั้งเพื่อเชื่อมข้อมูลกลาง");else status.push("P4P: เชื่อมข้อมูลกลางไม่ได้ ("+e.message+")")}return{p4p,sh11,src}}
+
+/* ---------- P4P calc (สูตรเดียวกับระบบ P4P) ---------- */
+function taskCount(rec,t){const d=(rec&&rec.daily&&rec.daily[t.id])||{};return Object.values(d).reduce((n,v)=>n+num(v),0)}
+function taskPoints(t,rec){if(!rec)return 0;return num(t.fixedMonthlyPoints)+(t.fixedMonthlyPoints?0:taskCount(rec,t)*(num(t.rateValue)/20*(num(t.minutes)/420)))}
+function totalPoints(p,rec){return rec?(p.tasks||[]).reduce((n,t)=>n+taskPoints(t,rec),0):0}
+function monthLabel(m){const [y,mo]=m.split("-").map(Number);return TH_MF[mo-1]+" "+(y+543)}
+
+/* ---------- render ---------- */
+function kpis(el,items){$(el).innerHTML=items.map(([l,v,s])=>'<div class="kpi"><span>'+l+'</span><strong>'+v+'</strong>'+(s?'<small>'+s+'</small>':'')+'</div>').join("")}
+const GLYPH={p4p:"P4P",leave:"ล",travel:"✈"};
+function item(cls,href,tag,title,sub,when){return'<a class="item '+cls+'" href="'+href+'"><span class="dot" aria-hidden="true">'+GLYPH[cls]+'</span><span><strong>'+esc(title)+'</strong><small><span class="tag">'+esc(tag)+'</span>'+esc(sub)+'</small></span><span class="when">'+when+'</span></a>'}
+const LEAVE_CAT={sick:"ลาป่วย",personal:"ลากิจ",maternity:"ลาคลอด",vacation:"ลาพักผ่อน",foreign:"ไปต่างประเทศ"};
+const leaveCat=r=>LEAVE_CAT[r.type==="sick_personal"?(r.leave_subtype||"sick"):r.type]||"ลา";
+const travelStatus=r=>r.decision==="approved"?"approved":r.decision==="rejected"?"rejected":(r.status||"draft");
+
+async function render(){
+  status.length=0;$("today").textContent="วันนี้ "+now.getDate()+" "+TH_MF[now.getMonth()]+" "+(now.getFullYear()+543)+" · ปีงบประมาณ "+FY;
+  const leave=loadLeave();
+  const [travel,p4p]=await Promise.all([loadTravel(),loadP4P()]);
+  // การลา
+  const lFy=leave.filter(r=>fyOf(r.from_date||r.apply_date)===FY),lCounted=lFy.filter(r=>r.status==="approved"||r.status==="pending");
+  kpis("leaveKpis",[["ใบลาปีงบนี้",fmt(lFy.length),"รายการ"],["รอดำเนินการ",fmt(leave.filter(r=>r.status==="pending").length),"ทุกปี"],["วันลารวม",fmt(lCounted.reduce((n,r)=>n+num(r.days),0),1),"วันทำการ"]]);
+  $("leaveNote").textContent=leave.length?"ทั้งหมด "+leave.length+" รายการ · ข้อมูลจากเบราว์เซอร์เครื่องนี้":"ยังไม่มีใบลาในเบราว์เซอร์นี้ — เริ่มบันทึกได้จากปุ่มด้านล่าง";
+  // ไปราชการ
+  const tr=travel.records,tFy=tr.filter(r=>fyOf(r.dateFrom||r.docDate)===FY),cost=r=>{const s=(...a)=>a.reduce((n,v)=>n+num(v),0);return(r.useHosp?s(r.feeReg,r.feeStay,r.feeAllow):0)+(r.useFare?s(r.fareBus,r.fareTrain,r.fareAir,r.fareTaxi):0)+(r.useGovCar?s(r.govFuel,r.govToll):0)+(r.useOwnCar?num(r.ownKm)*num(r.ownRate):0)};
+  kpis("travelKpis",[["คำขอปีงบนี้",fmt(tFy.length),"รายการ"],["รอพิจารณา",fmt(tr.filter(r=>travelStatus(r)==="pending").length),"ทุกปี"],["ยอดขอเบิก",fmt(tFy.filter(r=>travelStatus(r)!=="rejected").reduce((n,r)=>n+cost(r),0)),"บาท (ปีงบนี้)"]]);
+  $("travelNote").innerHTML="ทั้งหมด "+tr.length+" รายการ <span class='source'>"+travel.src+"</span>";
+  // P4P
+  const st=p4p.p4p,profiles=st&&Array.isArray(st.profiles)?st.profiles:[];
+  const team=profiles.map(p=>{const months=(p.months||[]).map(m=>m.month).sort();const m=months.includes(TODAY.slice(0,7))?TODAY.slice(0,7):months[months.length-1];const rec=m?(p.months||[]).find(x=>x.month===m):null;const pts=totalPoints(p,rec),g=num(p.guarantee);return{p,m,pts,g,pct:g?pts/g*100:0}});
+  const sh11=p4p.sh11&&Array.isArray(p4p.sh11.records)?p4p.sh11.records:[];
+  kpis("p4pKpis",[["บุคลากร",fmt(profiles.length),"คน"],["ถึงแต้มประกัน",team.length?team.filter(t=>t.g&&t.pts>=t.g).length+"/"+team.length:"—","เดือนล่าสุด"],["คำขอ ฉ ๑๑",fmt(sh11.length),"รายการ"]]);
+  $("p4pNote").innerHTML=st?"ข้อมูลจาก <span class='source'>"+p4p.src+"</span>":"ยังไม่มีข้อมูล — เปิดระบบ P4P เพื่อเชื่อมข้อมูลกลาง (กรอกรหัสเข้าใช้ครั้งเดียว)";
+  $("teamList").innerHTML=team.length?team.map(t=>'<div class="team-row"><div><strong>'+esc(t.p.name)+'</strong><small>'+(t.m?monthLabel(t.m):"ยังไม่มีข้อมูลรายเดือน")+'</small></div><div class="track" title="'+esc(fmt(t.pts)+" / "+fmt(t.g)+" แต้ม")+'"><div class="fill" style="width:'+Math.min(100,t.pct).toFixed(1)+'%"></div></div><div class="v">'+fmt(t.pts)+' / '+fmt(t.g)+'<small>'+(t.g&&t.pts>=t.g?"✓ ถึงแต้มประกัน":fmt(t.pct,1)+"%")+'</small></div></div>').join(""):'<div class="empty">ยังไม่มีข้อมูล P4P ในเบราว์เซอร์นี้</div>';
+  // ไม่อยู่วันนี้ / กำหนดการ
+  const events=[];
+  leave.filter(r=>(r.status==="approved"||r.status==="pending")&&r.from_date).forEach(r=>events.push({cls:"leave",href:"leave/index.html#index",tag:leaveCat(r),name:r.full_name||"-",sub:(r.position||"")+(r.status==="pending"?" · รอดำเนินการ":""),from:r.from_date,to:r.to_date||r.from_date}));
+  tr.filter(r=>travelStatus(r)!=="rejected"&&r.dateFrom).forEach(r=>{const names=[r.reqName,...[1,2,3].map(i=>r["person"+i+"Name"])].filter(Boolean);events.push({cls:"travel",href:"travel/index.html#records",tag:"ไปราชการ",name:names.join(", "),sub:r.topic||"",from:r.dateFrom,to:r.dateTo||r.dateFrom})});
+  const away=events.filter(e=>e.from<=TODAY&&e.to>=TODAY),up=events.filter(e=>e.from>TODAY&&e.from<=LIM).sort((a,b)=>a.from.localeCompare(b.from));
+  $("awayList").innerHTML=away.length?away.map(e=>item(e.cls,e.href,e.tag,e.name,e.sub,range(e.from,e.to))).join(""):'<div class="empty">วันนี้ไม่มีผู้ลาหรือไปราชการในระบบ</div>';
+  $("upcomingList").innerHTML=up.length?up.slice(0,10).map(e=>item(e.cls,e.href,e.tag,e.name,e.sub,range(e.from,e.to))).join(""):'<div class="empty">ไม่มีกำหนดการใน 14 วันข้างหน้า</div>';
+  // ล่าสุด
+  const recent=[...leave.map(r=>({cls:"leave",href:"leave/index.html#index",tag:"การลา",title:(r.full_name||"-")+" · "+leaveCat(r),sub:range(r.from_date,r.to_date),at:r.updatedAt})),...tr.map(r=>({cls:"travel",href:"travel/index.html#records",tag:"ไปราชการ",title:(r.reqName||"-")+" · "+(r.kind||"ไปราชการ"),sub:r.topic||"",at:r.updatedAt})),...sh11.map(r=>({cls:"p4p",href:"p4p/index.html#sh11",tag:"ฉ ๑๑",title:"ใบขอรับเงิน งวด "+(TH_MF[(r.month||1)-1]||"")+" "+(r.yearBE||""),sub:"",at:r.updatedAt}))].filter(x=>x.at).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,8);
+  $("recentList").innerHTML=recent.length?recent.map(x=>item(x.cls,x.href,x.tag,x.title,x.sub,short(x.at))).join(""):'<div class="empty">ยังไม่มีรายการ</div>';
+  $("status").innerHTML=(status.length?status.map(esc).join("<br>")+"<br>":"")+"อัปเดตเมื่อ "+new Date().toLocaleTimeString("th-TH");
+}
+$("refreshBtn").onclick=()=>{$("refreshBtn").disabled=true;render().finally(()=>$("refreshBtn").disabled=false)};
+window.addEventListener("pageshow",e=>{if(e.persisted)render()});
+render();
+</script>
+</body>
+</html>
