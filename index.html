@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard ระบบงาน | โรงพยาบาลพรหมพิราม</title>
+<title>Dashboard 4 งาน | โรงพยาบาลพรหมพิราม</title>
 <style>
 :root{
   --ink:#1f2f3a;--muted:#62737f;--line:#e4eaee;--bg:#f4f6f5;--paper:#fff;
   --shadow:0 1px 2px rgba(30,50,60,.04),0 10px 28px rgba(30,50,60,.06);
-  /* สีประจำงาน: P4P = เขียว · การลา = ฟ้า · ไปราชการ = ม่วง */
+  /* สีประจำงาน: P4P = เขียว · การลา = ฟ้า · ไปราชการ = ม่วง · นัดหมาย = เขียวอมฟ้า */
   --p4p:#2f7d5b;--p4p-deep:#1f5c42;--p4p-soft:#e6f3ec;--p4p-tint:#f5faf7;--p4p-hi:#5aa883;
   --leave:#2f6fa8;--leave-deep:#1e4f7d;--leave-soft:#e5f0fa;--leave-tint:#f4f8fd;--leave-hi:#5d97cc;
   --travel:#6d55c7;--travel-deep:#4c3a96;--travel-soft:#eeeafb;--travel-tint:#f8f6fe;--travel-hi:#957fe0;
@@ -91,7 +91,7 @@ a{color:inherit}button{font:inherit;cursor:pointer}
 <body>
 <header class="top"><div class="top-inner">
   <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div><small>โรงพยาบาลพรหมพิราม · DASHBOARD ระบบงาน</small><h1>ระบบงานบุคลากร</h1><p id="today"></p></div></div>
+    <div><small>โรงพยาบาลพรหมพิราม · DASHBOARD 4 งาน</small><h1>ระบบงานบุคลากร</h1><p id="today"></p></div></div>
   <div class="top-actions">
     <nav class="legend" aria-label="ไปยังงาน"><a class="p4p" href="#card-p4p">P4P ภาระงาน</a><a class="leave" href="#card-leave">การลา</a><a class="travel" href="#card-travel">ไปราชการ</a><a class="meeting" href="#card-meeting">นัดหมายประชุม</a></nav>
     <button class="btn btn-ghost" id="refreshBtn">↻ โหลดข้อมูลล่าสุด</button>
@@ -126,9 +126,9 @@ a{color:inherit}button{font:inherit;cursor:pointer}
     <article class="app meeting" id="card-meeting">
       <div class="app-head"><div class="app-icon">◷</div><div><h2>นัดหมายประชุม</h2><p>กำหนดการ · ผู้เข้าร่วม · แจ้งเตือนทางอีเมล</p></div></div>
       <div class="app-body">
-        <div class="kpis"><div class="kpi"><span>ฟังก์ชัน</span><strong>CRUD</strong><small>เพิ่ม · แก้ไข · ลบ</small></div><div class="kpi"><span>แจ้งเตือน</span><strong>3 วัน + 1 ชม.</strong><small>อีเมลผ่าน Apps Script</small></div><div class="kpi"><span>ต้นทาง</span><strong>e-Office</strong><small>เลขรับ 81</small></div></div>
+        <div class="kpis"><div class="kpi"><span>ฟังก์ชัน</span><strong>CRUD</strong><small>เพิ่ม · แก้ไข · ลบ</small></div><div class="kpi"><span>แจ้งเตือน</span><strong>3 วัน + 1 ชม.</strong><small>อีเมลผ่าน Apps Script</small></div><div class="kpi"><span>ต้นทาง</span><strong>e-Office</strong><small>หนังสือประชุม</small></div></div>
         <div class="app-note">จัดเก็บเรื่อง วัน เวลา สถานที่ ผู้เข้าร่วม และเลขอ้างอิงหนังสือ ใช้ Google Sheets เป็นฐานข้อมูลกลาง</div>
-        <div class="app-actions"><a class="btn btn-main" href="https://script.google.com/macros/s/AKfycbxzz-D9hGT2RRvzBVhn0Yxd28gN82kLdJal7nOFQCVyr8uDtsq_ED2BXqqaWSeRKIVf/exec">เปิดระบบนัดหมาย</a></div>
+        <div class="app-actions"><a class="btn btn-main" href="https://script.google.com/macros/s/AKfycbxzz-D9hGT2RRvzBVhn0Yxd28gN82kLdJal7nOFQCVyr8uDtsq_ED2BXqqaWSeRKIVf/exec" target="_top">เปิดระบบนัดหมาย</a></div>
       </div>
     </article>
   </section>
@@ -294,10 +294,10 @@ async function render(){
   $("recentList").innerHTML=recent.length?recent.map(x=>item(x.cls,x.href,x.tag,x.title,x.sub,short(x.at))).join(""):'<div class="empty">ยังไม่มีรายการ</div>';
   $("status").innerHTML=(status.length?status.map(esc).join("<br>")+"<br>":"")+"อัปเดตเมื่อ "+new Date().toLocaleTimeString("th-TH");
 }
-function attachMeetingReturnUrls(){const id="AKfycbxzz-D9hGT2RRvzBVhn0Yxd28gN82kLdJal7nOFQCVyr8uDtsq_ED2BXqqaWSeRKIVf";document.querySelectorAll('a[href*="'+id+'"]').forEach(link=>{try{const target=new URL(link.href);target.searchParams.set("returnUrl",location.href);link.href=target.toString()}catch(error){}})}
-attachMeetingReturnUrls();
 $("refreshBtn").onclick=()=>{$("refreshBtn").disabled=true;render().finally(()=>$("refreshBtn").disabled=false)};
 window.addEventListener("pageshow",e=>{if(e.persisted)render()});
+function attachMeetingReturnUrls(){const id="AKfycbxzz-D9hGT2RRvzBVhn0Yxd28gN82kLdJal7nOFQCVyr8uDtsq_ED2BXqqaWSeRKIVf";document.querySelectorAll('a[href*="'+id+'"]').forEach(link=>{try{const target=new URL(link.href);target.searchParams.set("returnUrl",location.href);link.href=target.toString()}catch(error){}})}
+attachMeetingReturnUrls();
 render();
 </script>
 </body>
